@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة إدارة المباني والمرافق | أمانة منطقة حائل</title>
+<meta name="theme-color" content="#0B5337">
+<style>
+  html,body{margin:0;height:100%;background:#0B5337;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  #loader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:24px}
+  #loader h1{font-size:20px;font-weight:600;margin:0}
+  #bar{width:min(320px,80vw);height:8px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden}
+  #fill{height:100%;width:0;background:#fff;transition:width .2s}
+  #pct{font-size:14px;opacity:.85}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+  button{font:inherit;padding:8px 18px;border-radius:8px;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="loader">
+  <h1>منصة إدارة المباني والمرافق</h1>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="pct">جارٍ التحميل…</div>
+</div>
+<iframe id="app" title="منصة إدارة المباني والمرافق" allow="fullscreen; autoplay" allowfullscreen></iframe>
+<script>
+(function () {
+  // الملف الأصلي (413 ميجابايت) مقسّم إلى أجزاء لأن GitHub لا يقبل ملفًا أكبر من 100 ميجابايت.
+  // تُجمَّع الأجزاء هنا كما هي بايتًا ببايت ثم تُعرض الصفحة الأصلية دون أي تعديل.
+  var PARTS = 10, TOTAL = 413009132;
+  var fill = document.getElementById('fill'), pct = document.getElementById('pct');
+  var loaded = 0;
+  function show() {
+    var p = Math.min(100, Math.floor(loaded / TOTAL * 100));
+    fill.style.width = p + '%';
+    pct.textContent = 'جارٍ التحميل… ' + p + '%';
+  }
+  function fetchPart(i) {
+    var name = 'parts/p' + (i < 10 ? '0' : '') + i + '.txt';
+    return fetch(name).then(function (r) {
+      if (!r.ok) throw new Error(name + ' ' + r.status);
+      if (!r.body || !r.body.getReader) {
+        return r.arrayBuffer().then(function (b) { loaded += b.byteLength; show(); return [b]; });
+      }
+      var reader = r.body.getReader(), chunks = [];
+      function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) return chunks;
+          chunks.push(res.value); loaded += res.value.byteLength; show();
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+  var all = [], i = 0;
+  function next() {
+    if (i >= PARTS) return Promise.resolve();
+    return fetchPart(i++).then(function (c) { all.push.apply(all, c); return next(); });
+  }
+  next().then(function () {
+    var url = URL.createObjectURL(new Blob(all, { type: 'text/html;charset=utf-8' }));
+    all = null;
+    var f = document.getElementById('app');
+    f.onload = function () { document.getElementById('loader').style.display = 'none'; f.style.display = 'block'; };
+    f.src = url;
+  }).catch(function (e) {
+    pct.innerHTML = 'تعذّر التحميل، تحقق من الاتصال. <br><br><button onclick="location.reload()">إعادة المحاولة</button>';
+    console.error(e);
+  });
+})();
+</script>
+</body>
+</html>
